@@ -26,6 +26,34 @@
   </header>
 
   <main class="container app-main">
+    <!-- Card Resumo de Decisão (3 Respostas Objetivas) — Above the fold -->
+    <section class="panel decision-panel" aria-labelledby="decision-title">
+      <div class="panel-header">
+        <h2 id="decision-title">Resumo de Decisão Executiva</h2>
+        <span class="pill-meta" id="escalaActivePill">44h/sem · 183,33h produtivas/mês</span>
+      </div>
+
+      <div class="decision-grid">
+        <article class="decision-card decision-cost">
+          <span class="decision-label">1. Melhor Custo-Benefício no Prazo</span>
+          <strong class="decision-value" id="decisaoMaisBarato">—</strong>
+          <p class="decision-detail" id="decisaoEconomia">—</p>
+        </article>
+
+        <article class="decision-card decision-breakeven">
+          <span class="decision-label">2. Ponto de Equilíbrio (CLT vs. Temporário)</span>
+          <strong class="decision-value" id="decisaoBreakEven">—</strong>
+          <p class="decision-detail" id="decisaoBreakEvenDetalhe">Primeiro mês em que o custo acumulado CLT (com rescisão) fica menor ou igual ao Temporário.</p>
+        </article>
+
+        <article class="decision-card decision-safety" id="decisionSafetyCard">
+          <span class="decision-label">3. Filtro de Segurança Jurídica</span>
+          <strong class="decision-value" id="decisaoOpcaoSegura">—</strong>
+          <p class="decision-detail" id="decisaoSegurancaDetalhe">—</p>
+        </article>
+      </div>
+    </section>
+
     <!-- Painel de Parâmetros -->
     <section class="panel inputs-panel" aria-labelledby="params-title">
       <div class="panel-header">
@@ -52,12 +80,12 @@
             <div class="field">
               <label for="faseEscala">Fase da Escala 5x2 (EC 141/2026)</label>
               <select id="faseEscala" name="faseEscala">
-                <option value="antiga_44h" selected>Regra Antiga — 44h/sem · 220h/mês (até 15/12/2026)</option>
-                <option value="transicao_42h">Transição 5x2 — 42h/sem · 210h/mês (16/12/2026 a 15/12/2027)</option>
-                <option value="definitiva_40h">Definitiva 5x2 — 40h/sem · 200h/mês (a partir de 16/12/2027)</option>
+                <option value="antiga_44h" selected>44h/sem · 220h/mês (Regra Antiga)</option>
+                <option value="transicao_42h">42h/sem · 210h/mês (Transição 5x2)</option>
+                <option value="definitiva_40h">40h/sem · 200h/mês (Definitiva 5x2)</option>
               </select>
               <small class="field-hint" id="escalaHint">
-                Horas produtivas efetivas/mês = divisor mensal × 10/12 (descontando proporcionalmente 1 mês de férias + ~1 mês equivalente em feriados/ano).
+                Vigências: 44h até 15/12/2026 · 42h de 16/12/2026 a 15/12/2027 · 40h a partir de 16/12/2027. Horas produtivas/mês = divisor × 10/12 (férias + feriados).
               </small>
             </div>
 
@@ -176,34 +204,6 @@
           </fieldset>
         </div>
       </form>
-    </section>
-
-    <!-- Card Resumo de Decisão (3 Respostas Objetivas) -->
-    <section class="panel decision-panel" aria-labelledby="decision-title">
-      <div class="panel-header">
-        <h2 id="decision-title">Resumo de Decisão Executiva</h2>
-        <span class="pill-meta" id="escalaActivePill">44h/sem · 183,33h produtivas/mês</span>
-      </div>
-
-      <div class="decision-grid">
-        <article class="decision-card decision-cost">
-          <span class="decision-label">1. Melhor Custo-Benefício no Prazo</span>
-          <strong class="decision-value" id="decisaoMaisBarato">—</strong>
-          <p class="decision-detail" id="decisaoEconomia">—</p>
-        </article>
-
-        <article class="decision-card decision-breakeven">
-          <span class="decision-label">2. Ponto de Equilíbrio (CLT vs. Temporário)</span>
-          <strong class="decision-value" id="decisaoBreakEven">—</strong>
-          <p class="decision-detail" id="decisaoBreakEvenDetalhe">Primeiro mês em que o custo acumulado CLT (com rescisão) fica menor ou igual ao Temporário.</p>
-        </article>
-
-        <article class="decision-card decision-safety" id="decisionSafetyCard">
-          <span class="decision-label">3. Filtro de Segurança Jurídica</span>
-          <strong class="decision-value" id="decisaoOpcaoSegura">—</strong>
-          <p class="decision-detail" id="decisaoSegurancaDetalhe">—</p>
-        </article>
-      </div>
     </section>
 
     <!-- Comparativo dos 3 Modelos -->
@@ -364,5 +364,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script type="module" src="js/app.js"></script>
+  <script data-goatcounter="https://bens2i.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
