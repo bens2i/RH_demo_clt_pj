@@ -53,16 +53,18 @@ export function avaliarCompliance(input) {
 
   // 3. Escala 5x2 (EC 141/2026) — fases de transição 42h ou definitiva 40h
   if (input?.faseEscala === "transicao_42h" || input?.faseEscala === "definitiva_40h") {
-    const labelFase =
-      input.faseEscala === "transicao_42h"
-        ? "Transição 5x2 (42h/semana)"
-        : "Definitiva 5x2 (40h/semana)";
+    const isTransicao = input.faseEscala === "transicao_42h";
+    const labelFase = isTransicao
+      ? "Transição 5x2 (42h/semana)"
+      : "Definitiva 5x2 (40h/semana)";
+    const impactoHora = isTransicao ? "+4,76%" : "+10,00%";
+    const reducaoHoras = isTransicao ? "44h para 42h" : "44h para 40h";
     alertas.push({
       modelo: "escala_5x2",
       severidade: "info",
       titulo: `Diretrizes da Escala 5x2 — ${labelFase} (EC 141/2026)`,
       descricao:
-        "A redução de jornada exige preservação salarial (irredutibilidade). Observe também as regras de folga dominical: ao menos 1 domingo a cada 3 semanas no comércio e escala quinzenal para mulheres (Art. 386 da CLT).",
+        `Não há aumento no custo mensal da folha (o salário-base é mantido pela irredutibilidade salarial; há apenas redução da carga horária de ${reducaoHoras}). Porém, o custo por hora produtiva sobe ${impactoHora}, pois paga-se o mesmo valor por menos horas trabalhadas — podendo gerar custo extra apenas se a empresa precisar de horas extras ou novas contratações para cobrir turnos. Observe também a folga dominical: ao menos 1 domingo a cada 3 semanas no comércio e quinzenal para mulheres (Art. 386 da CLT).`,
     });
   }
 

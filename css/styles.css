@@ -403,6 +403,15 @@ button:hover {
   text-align: right;
 }
 
+.kpi-note {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-color);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
 .premise-note {
   margin: -8px 0 0;
   font-size: 0.82rem;

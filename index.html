@@ -188,23 +188,26 @@
 
       <article class="card kpi-card kpi-breakeven">
         <span class="kpi-tag">Ponto de Equilíbrio</span>
-        <h3>NF PJ Equivalente</h3>
-        <div class="kpi-primary" id="eqValor">R$ 0,00</div>
-        <span class="kpi-caption">Valor mensal de NF PJ que iguala o custo CLT</span>
+        <h3>Diferença CLT vs. PJ</h3>
+        <div class="kpi-primary" id="eqDistancia">R$ 0,00</div>
+        <span class="kpi-caption" id="eqStatus">—</span>
         <dl class="kpi-metrics">
           <div>
             <dt>Fator multiplicador CLT</dt>
             <dd id="eqFator">0,00x</dd>
           </div>
           <div>
-            <dt>Distância da NF PJ atual</dt>
-            <dd id="eqDistancia">R$ 0,00 (0,0%)</dd>
+            <dt>Diferença percentual</dt>
+            <dd id="eqDistanciaPct">0,0%</dd>
           </div>
           <div>
-            <dt>Status da NF PJ</dt>
-            <dd id="eqStatus">—</dd>
+            <dt>Benefícios CLT (não pagos ao PJ)</dt>
+            <dd id="eqBeneficiosClt">R$ 0,00</dd>
           </div>
         </dl>
+        <p class="kpi-note" id="eqNota">
+          A NF PJ é valor bruto único: não inclui VT, VR/VA, Plano de Saúde, 13º, Férias + 1/3, FGTS nem provisão rescisória pagos pela empresa na CLT.
+        </p>
       </article>
     </section>
 

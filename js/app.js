@@ -64,9 +64,10 @@ const el = {
   pjHoraProd: document.getElementById("pjHoraProd"),
   pjHoraNom: document.getElementById("pjHoraNom"),
 
-  eqValor: document.getElementById("eqValor"),
   eqFator: document.getElementById("eqFator"),
   eqDistancia: document.getElementById("eqDistancia"),
+  eqDistanciaPct: document.getElementById("eqDistanciaPct"),
+  eqBeneficiosClt: document.getElementById("eqBeneficiosClt"),
   eqStatus: document.getElementById("eqStatus"),
 
   complianceList: document.getElementById("complianceList"),
@@ -181,16 +182,21 @@ function renderKpiCards(result) {
   el.pjHoraProd.textContent = brl.format(pj.custoHoraProdutiva);
   el.pjHoraNom.textContent = brl.format(pj.custoHoraNominal);
 
-  el.eqValor.textContent = brl.format(pontoEquilibrio.valorNotaPjEquivalente);
-  el.eqFator.textContent = `${pontoEquilibrio.fatorMultiplicadorClt.toFixed(2).replace(".", ",")}x`;
+  el.eqFator.textContent = `${pontoEquilibrio.fatorMultiplicadorClt.toFixed(2).replace(".", ",")}x sobre o salário`;
 
   const sinal = pontoEquilibrio.diferencaMensalPjAtual > 0 ? "+" : "";
-  el.eqDistancia.textContent = `${sinal}${brl.format(pontoEquilibrio.diferencaMensalPjAtual)} (${sinal}${pct.format(pontoEquilibrio.diferencaPercentualPjAtual)}%)`;
+  el.eqDistancia.textContent = `${sinal}${brl.format(pontoEquilibrio.diferencaMensalPjAtual)}/mês`;
+  el.eqDistanciaPct.textContent = `${sinal}${pct.format(pontoEquilibrio.diferencaPercentualPjAtual)}% vs. equilíbrio`;
+
+  const totalBeneficiosClt = clt.linhasMemoria
+    .filter((l) => l.grupo.startsWith("Benefícios"))
+    .reduce((acc, l) => acc + l.valorMensal, 0);
+  el.eqBeneficiosClt.textContent = `${brl.format(totalBeneficiosClt)}/mês`;
 
   const statusLabels = {
-    abaixo_equilibrio: "Abaixo do equilíbrio (PJ mais barato)",
-    no_equilibrio: "No ponto de equilíbrio",
-    acima_equilibrio: "Acima do equilíbrio (CLT mais barato)",
+    abaixo_equilibrio: "NF PJ abaixo do equilíbrio (PJ mais barato)",
+    no_equilibrio: "NF PJ exatamente no ponto de equilíbrio",
+    acima_equilibrio: "NF PJ acima do equilíbrio (CLT mais barato)",
   };
   el.eqStatus.textContent = statusLabels[pontoEquilibrio.statusPjAtual] || "—";
 }
