@@ -1,12 +1,367 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Simulador de Contratação — CLT vs. PJ vs. Temporário + Escala 5x2</title>
+  <meta name="description" content="Simulador client-side para RH e diretoria financeira de PMEs brasileiras comparando CLT, PJ e Temporário (Lei 6.019/74) com transição da Escala 5x2 (EC 141/2026).">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="header-brand">
+        <span class="eyebrow">Decisão de RH &amp; Finanças · EC 141/2026</span>
+        <h1>Simulador de Contratação</h1>
+        <p class="header-subtitle">Compare custo real, hora produtiva e risco trabalhista entre <strong>CLT</strong>, <strong>Temporário</strong> e <strong>PJ</strong>.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="themeToggle" class="btn btn-secondary" aria-label="Alternar tema claro ou escuro">
+          <span id="themeIcon" aria-hidden="true">🌙</span>
+          <span id="themeLabel">Tema Escuro</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container app-main">
+    <!-- Painel de Parâmetros -->
+    <section class="panel inputs-panel" aria-labelledby="params-title">
+      <div class="panel-header">
+        <h2 id="params-title">Parâmetros da Simulação</h2>
+        <button type="button" id="resetDefaultsBtn" class="btn btn-ghost">Restaurar padrões</button>
+      </div>
+
+      <form id="simulationForm" novalidate>
+        <div class="form-grid">
+          <!-- Bloco 1: Enquadramento & Jornada -->
+          <fieldset class="form-group-card">
+            <legend>Enquadramento &amp; Escala 5x2</legend>
+
+            <div class="field">
+              <label for="regimeTributario">Regime Tributário da Empresa</label>
+              <select id="regimeTributario" name="regimeTributario">
+                <option value="simples_i_ii_iii_v">Simples Nacional (Anexos I, II, III ou V)</option>
+                <option value="simples_iv">Simples Nacional (Anexo IV)</option>
+                <option value="lucro_presumido_real" selected>Lucro Presumido / Lucro Real</option>
+              </select>
+              <small class="field-hint" id="regimeHint">Incide INSS Patronal (20%) + RAT/FAP + Terceiros.</small>
+            </div>
+
+            <div class="field">
+              <label for="faseEscala">Fase da Escala 5x2 (EC 141/2026)</label>
+              <select id="faseEscala" name="faseEscala">
+                <option value="antiga_44h" selected>Regra Antiga — 44h/sem · 220h/mês (até 15/12/2026)</option>
+                <option value="transicao_42h">Transição 5x2 — 42h/sem · 210h/mês (16/12/2026 a 15/12/2027)</option>
+                <option value="definitiva_40h">Definitiva 5x2 — 40h/sem · 200h/mês (a partir de 16/12/2027)</option>
+              </select>
+              <small class="field-hint" id="escalaHint">
+                Horas produtivas efetivas/mês = divisor mensal × 10/12 (descontando proporcionalmente 1 mês de férias + ~1 mês equivalente em feriados/ano).
+              </small>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="prazoMeses">Prazo Estimado de Contratação (meses)</label>
+                <span class="value-pill" id="prazoMesesBadge">6 meses</span>
+              </div>
+              <div class="range-number-row">
+                <input type="range" id="prazoMesesRange" min="1" max="36" step="1" value="6" aria-label="Selecionar prazo em meses">
+                <input type="number" id="prazoMeses" name="prazoMeses" min="1" max="36" step="1" value="6" inputmode="numeric">
+              </div>
+              <span class="field-error" id="error-prazoMeses" role="alert"></span>
+            </div>
+          </fieldset>
+
+          <!-- Bloco 2: Remuneração CLT & Encargos -->
+          <fieldset class="form-group-card">
+            <legend>CLT &amp; Encargos</legend>
+
+            <div class="field">
+              <label for="salarioBaseClt">Salário Base CLT (R$/mês)</label>
+              <input type="number" id="salarioBaseClt" name="salarioBaseClt" min="1" step="50" value="4000" inputmode="decimal">
+              <span class="field-error" id="error-salarioBaseClt" role="alert"></span>
+            </div>
+
+            <div class="field-row-2">
+              <div class="field">
+                <label for="ratFapPercent">RAT / FAP (%)</label>
+                <input type="number" id="ratFapPercent" name="ratFapPercent" min="0.5" max="6" step="0.1" value="2.0" inputmode="decimal">
+                <span class="field-error" id="error-ratFapPercent" role="alert"></span>
+              </div>
+              <div class="field">
+                <label for="terceirosPercent">Terceiros / Sistema S (%)</label>
+                <input type="number" id="terceirosPercent" name="terceirosPercent" min="0" max="10" step="0.1" value="5.8" inputmode="decimal">
+                <span class="field-error" id="error-terceirosPercent" role="alert"></span>
+              </div>
+            </div>
+            <small class="field-hint" id="aliquotasNota">No Simples (Anexos I-III/V), RAT/FAP e Terceiros são isentos na CLT, mas continuam aplicados no cálculo da agência Temporária.</small>
+
+            <label class="toggle-control" for="incluirProvisaoRescisao">
+              <input type="checkbox" id="incluirProvisaoRescisao" name="incluirProvisaoRescisao" checked>
+              <span class="toggle-text">
+                <strong>Incluir Provisão Rescisória (Grupo C)</strong>
+                <small>Multa de 40% do FGTS + Aviso Prévio diluído no prazo (com Lei 12.506/11).</small>
+              </span>
+            </label>
+          </fieldset>
+
+          <!-- Bloco 3: Benefícios + Temporário + PJ -->
+          <fieldset class="form-group-card">
+            <legend>Benefícios, Temporário &amp; PJ</legend>
+
+            <div class="field-row-3">
+              <div class="field">
+                <label for="valeTransporteMensal">Vale-Transporte (R$)</label>
+                <input type="number" id="valeTransporteMensal" name="valeTransporteMensal" min="0" step="10" value="250" inputmode="decimal">
+                <small class="field-hint">Teto legal de desconto: 6% do salário.</small>
+                <span class="field-error" id="error-valeTransporteMensal" role="alert"></span>
+              </div>
+
+              <div class="field">
+                <label for="valeRefeicaoMensal">Vale-Refeição (R$)</label>
+                <input type="number" id="valeRefeicaoMensal" name="valeRefeicaoMensal" min="0" step="10" value="600" inputmode="decimal">
+                <span class="field-error" id="error-valeRefeicaoMensal" role="alert"></span>
+              </div>
+
+              <div class="field">
+                <label for="planoSaudeMensal">Plano de Saúde (R$)</label>
+                <input type="number" id="planoSaudeMensal" name="planoSaudeMensal" min="0" step="10" value="400" inputmode="decimal">
+                <span class="field-error" id="error-planoSaudeMensal" role="alert"></span>
+              </div>
+            </div>
+
+            <div class="field-row-2">
+              <div class="field">
+                <label for="valorNotaPj">Valor Mensal NF PJ (R$)</label>
+                <input type="number" id="valorNotaPj" name="valorNotaPj" min="0" step="100" value="6000" inputmode="decimal">
+                <span class="field-error" id="error-valorNotaPj" role="alert"></span>
+              </div>
+
+              <div class="field">
+                <label for="taxaAgenciaTempPercent">Taxa Agência Temporário (%)</label>
+                <input type="number" id="taxaAgenciaTempPercent" name="taxaAgenciaTempPercent" min="0" max="50" step="0.5" value="20" inputmode="decimal">
+                <span class="field-error" id="error-taxaAgenciaTempPercent" role="alert"></span>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Bloco 4: Checklist de Pejotização & Quarentena -->
+          <fieldset class="form-group-card">
+            <legend>Checklist de Compliance PJ (Pejotização)</legend>
+            <p class="fieldset-desc">Marque os itens que ocorrerão na rotina real caso contrate como PJ:</p>
+            <div class="checklist-grid">
+              <label class="check-item" for="checkSubordinacao">
+                <input type="checkbox" id="checkSubordinacao" name="subordinacao">
+                <span>Subordinação direta a gestor da empresa</span>
+              </label>
+              <label class="check-item" for="checkHabitualidade">
+                <input type="checkbox" id="checkHabitualidade" name="habitualidadeHorarioFixo">
+                <span>Habitualidade com horário fixo obrigatório</span>
+              </label>
+              <label class="check-item" for="checkPessoalidade">
+                <input type="checkbox" id="checkPessoalidade" name="pessoalidade">
+                <span>Pessoalidade (não pode se fazer substituir)</span>
+              </label>
+              <label class="check-item" for="checkExclusividade">
+                <input type="checkbox" id="checkExclusividade" name="exclusividade">
+                <span>Exclusividade de prestação de serviços</span>
+              </label>
+              <label class="check-item check-item-danger" for="checkExFuncionario">
+                <input type="checkbox" id="checkExFuncionario" name="exFuncionarioMenos18Meses">
+                <span>Ex-funcionário CLT desligado há menos de 18 meses</span>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+      </form>
+    </section>
+
+    <!-- Card Resumo de Decisão (3 Respostas Objetivas) -->
+    <section class="panel decision-panel" aria-labelledby="decision-title">
+      <div class="panel-header">
+        <h2 id="decision-title">Resumo de Decisão Executiva</h2>
+        <span class="pill-meta" id="escalaActivePill">44h/sem · 183,33h produtivas/mês</span>
+      </div>
+
+      <div class="decision-grid">
+        <article class="decision-card decision-cost">
+          <span class="decision-label">1. Melhor Custo-Benefício no Prazo</span>
+          <strong class="decision-value" id="decisaoMaisBarato">—</strong>
+          <p class="decision-detail" id="decisaoEconomia">—</p>
+        </article>
+
+        <article class="decision-card decision-breakeven">
+          <span class="decision-label">2. Ponto de Equilíbrio (CLT vs. Temporário)</span>
+          <strong class="decision-value" id="decisaoBreakEven">—</strong>
+          <p class="decision-detail" id="decisaoBreakEvenDetalhe">Primeiro mês em que o custo acumulado CLT (com rescisão) fica menor ou igual ao Temporário.</p>
+        </article>
+
+        <article class="decision-card decision-safety" id="decisionSafetyCard">
+          <span class="decision-label">3. Filtro de Segurança Jurídica</span>
+          <strong class="decision-value" id="decisaoOpcaoSegura">—</strong>
+          <p class="decision-detail" id="decisaoSegurancaDetalhe">—</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Comparativo dos 3 Modelos -->
+    <section class="models-grid" aria-label="Comparativo entre CLT, Temporário e PJ">
+      <article class="model-card model-clt" id="card-clt">
+        <div class="model-card-header">
+          <div>
+            <h3>CLT</h3>
+            <span class="model-sub">Consolidação das Leis do Trabalho</span>
+          </div>
+          <div class="model-badges" id="badges-clt"></div>
+        </div>
+        <div class="model-primary-metric">
+          <span class="metric-label">Custo Mensal Médio</span>
+          <strong class="metric-value" id="clt-mensal">R$ 0,00</strong>
+        </div>
+        <dl class="model-metrics">
+          <div>
+            <dt>Total no Período</dt>
+            <dd id="clt-total">R$ 0,00</dd>
+          </div>
+          <div>
+            <dt>Hora Produtiva Efetiva</dt>
+            <dd id="clt-hora-produtiva">R$ 0,00</dd>
+          </div>
+          <div>
+            <dt>Hora Nominal</dt>
+            <dd id="clt-hora-nominal">R$ 0,00</dd>
+          </div>
+        </dl>
+      </article>
+
+      <article class="model-card model-temp" id="card-temporario">
+        <div class="model-card-header">
+          <div>
+            <h3>Temporário</h3>
+            <span class="model-sub">Lei 6.019/74 (via Agência MTE)</span>
+          </div>
+          <div class="model-badges" id="badges-temporario"></div>
+        </div>
+        <div class="model-primary-metric">
+          <span class="metric-label">Custo Mensal Médio</span>
+          <strong class="metric-value" id="temporario-mensal">R$ 0,00</strong>
+        </div>
+        <dl class="model-metrics">
+          <div>
+            <dt>Total no Período</dt>
+            <dd id="temporario-total">R$ 0,00</dd>
+          </div>
+          <div>
+            <dt>Hora Produtiva Efetiva</dt>
+            <dd id="temporario-hora-produtiva">R$ 0,00</dd>
+          </div>
+          <div>
+            <dt>Hora Nominal</dt>
+            <dd id="temporario-hora-nominal">R$ 0,00</dd>
+          </div>
+        </dl>
+      </article>
+
+      <article class="model-card model-pj" id="card-pj">
+        <div class="model-card-header">
+          <div>
+            <h3>PJ</h3>
+            <span class="model-sub">Prestação de Serviços (NF)</span>
+          </div>
+          <div class="model-badges" id="badges-pj"></div>
+        </div>
+        <div class="model-primary-metric">
+          <span class="metric-label">Custo Mensal Médio</span>
+          <strong class="metric-value" id="pj-mensal">R$ 0,00</strong>
+        </div>
+        <dl class="model-metrics">
+          <div>
+            <dt>Total no Período</dt>
+            <dd id="pj-total">R$ 0,00</dd>
+          </div>
+          <div>
+            <dt>Hora Produtiva Efetiva</dt>
+            <dd id="pj-hora-produtiva">R$ 0,00</dd>
+          </div>
+          <div>
+            <dt>Hora Nominal</dt>
+            <dd id="pj-hora-nominal">R$ 0,00</dd>
+          </div>
+        </dl>
+      </article>
+    </section>
+
+    <!-- Gráfico Comparativo Acumulado (1 a 24 meses) -->
+    <section class="panel chart-panel" aria-labelledby="chart-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="chart-title">Curva de Custo Acumulado (1 a 24 meses)</h2>
+          <p class="panel-subtitle">Evolução acumulada mês a mês considerando o encerramento do contrato em cada mês.</p>
+        </div>
+      </div>
+      <div class="chart-container">
+        <canvas id="accumulatedChart" aria-label="Gráfico de custo acumulado CLT vs Temporário vs PJ" role="img"></canvas>
+        <p id="chartFallback" class="chart-fallback" hidden>Gráfico indisponível offline sem a biblioteca Chart.js carregada. Os cálculos e a memória auditável seguem 100% funcionais.</p>
+      </div>
+    </section>
+
+    <!-- Painel de Compliance & Riscos -->
+    <section class="panel compliance-panel" aria-labelledby="compliance-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="compliance-title">Painel de Compliance &amp; Riscos Trabalhistas</h2>
+          <p class="panel-subtitle">Alertas dinâmicos conforme Lei 6.019/74, Art. 3º/386 da CLT e EC 141/2026.</p>
+        </div>
+        <span class="pill-meta" id="complianceCount">0 alertas</span>
+      </div>
+      <div id="complianceAlertsList" class="alerts-list" aria-live="polite"></div>
+    </section>
+
+    <!-- Memória de Cálculo Auditável -->
+    <section class="panel memory-panel" aria-labelledby="memory-title">
+      <details id="memoryDetails" open>
+        <summary class="memory-summary">
+          <div>
+            <h2 id="memory-title">Memória de Cálculo Auditável</h2>
+            <p class="panel-subtitle">Detalhamento linha a linha para conferência por RH e Contabilidade (diferença &lt; R$ 0,01).</p>
+          </div>
+          <span class="summary-chevron" aria-hidden="true">▾</span>
+        </summary>
+
+        <div class="tabs-bar" role="tablist" aria-label="Selecionar modelo na memória de cálculo">
+          <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-memory-tab="clt">CLT</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-memory-tab="temporario">Temporário</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-memory-tab="pj">PJ</button>
+        </div>
+
+        <div class="table-scroll">
+          <table class="audit-table">
+            <thead>
+              <tr>
+                <th scope="col">Grupo</th>
+                <th scope="col">Item</th>
+                <th scope="col" class="num-col">Alíquota</th>
+                <th scope="col" class="num-col">Valor Mensal</th>
+                <th scope="col" class="num-col">Total no Período</th>
+              </tr>
+            </thead>
+            <tbody id="memoryTableBody"></tbody>
+            <tfoot id="memoryTableFoot"></tfoot>
+          </table>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      <p>Simulador de apoio à decisão gerencial (100% client-side). Não substitui fechamento de folha, eventos do eSocial ou Convenções Coletivas (CCT).</p>
+      <p class="footer-note">Premissa de produtividade: <strong>Horas Produtivas Efetivas/Mês = Divisor Mensal × 10/12</strong> (descontando 1 mês de férias + ~1 mês equivalente em feriados nacionais/municipais por ano).</p>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
