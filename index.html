@@ -1,12 +1,267 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Simulador de Contratação — CLT vs. PJ</title>
+  <title>Simulador de Contratação — CLT vs. PJ + Ponto de Equilíbrio e Escala 5x2</title>
   <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div>
+        <h1>Simulador CLT vs. PJ</h1>
+        <p class="subtitle">Custo real, Ponto de Equilíbrio, Compliance e Escala 5x2 (EC 141/2026)</p>
+      </div>
+      <button type="button" id="themeToggle" class="btn-theme" aria-label="Alternar tema claro e escuro">
+        <span id="themeIcon" aria-hidden="true">🌙</span>
+        <span id="themeLabel">Escuro</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Painel de Parâmetros -->
+    <section class="card params-section" aria-labelledby="paramsTitle">
+      <div class="section-header">
+        <h2 id="paramsTitle">Parâmetros da Simulação</h2>
+        <button type="button" id="btnReset" class="btn-secondary">Restaurar padrões</button>
+      </div>
+
+      <form id="simForm" novalidate>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="regimeTributario">Regime Tributário</label>
+            <select id="regimeTributario" name="regimeTributario">
+              <option value="lucro_presumido_real">Lucro Presumido / Lucro Real</option>
+              <option value="simples_iv">Simples Nacional (Anexo IV)</option>
+              <option value="simples_i_ii_iii_v">Simples Nacional (Anexos I, II, III e V)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="faseEscala">Fase da Escala 5x2 (EC 141/2026)</label>
+            <select id="faseEscala" name="faseEscala">
+              <option value="antiga_44h">Regra Antiga — 44h/sem (até 15/12/2026)</option>
+              <option value="transicao_42h">Transição 5x2 — 42h/sem (16/12/2026 a 15/12/2027)</option>
+              <option value="definitiva_40h">Definitiva 5x2 — 40h/sem (a partir de 16/12/2027)</option>
+            </select>
+            <small id="escalaInfo" class="field-hint"></small>
+          </div>
+
+          <div class="form-group">
+            <label for="prazoMeses">Prazo da Simulação (1 a 36 meses)</label>
+            <input type="number" id="prazoMeses" name="prazoMeses" min="1" max="36" step="1" value="12" inputmode="numeric">
+            <span class="field-error" id="err-prazoMeses" role="alert"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="salarioBaseClt">Salário-Base CLT (R$/mês)</label>
+            <input type="number" id="salarioBaseClt" name="salarioBaseClt" min="1" step="100" value="4000" inputmode="decimal">
+            <span class="field-error" id="err-salarioBaseClt" role="alert"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="valorNotaPj">Valor Mensal da NF PJ (R$/mês)</label>
+            <input type="number" id="valorNotaPj" name="valorNotaPj" min="0" step="100" value="6500" inputmode="decimal">
+            <span class="field-error" id="err-valorNotaPj" role="alert"></span>
+          </div>
+
+          <div class="form-group" id="groupRatFap">
+            <label for="ratFapPercent">RAT / FAP (% — 0,5 a 6,0)</label>
+            <input type="number" id="ratFapPercent" name="ratFapPercent" min="0.5" max="6.0" step="0.1" value="2.0" inputmode="decimal">
+            <span class="field-error" id="err-ratFapPercent" role="alert"></span>
+          </div>
+
+          <div class="form-group" id="groupTerceiros">
+            <label for="terceirosPercent">Terceiros / Sistema S (% — 0,0 a 10,0)</label>
+            <input type="number" id="terceirosPercent" name="terceirosPercent" min="0" max="10.0" step="0.1" value="5.8" inputmode="decimal">
+            <span class="field-error" id="err-terceirosPercent" role="alert"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="valeTransporteMensal">Vale-Transporte Total (R$/mês)</label>
+            <input type="number" id="valeTransporteMensal" name="valeTransporteMensal" min="0" step="10" value="250" inputmode="decimal">
+            <span class="field-error" id="err-valeTransporteMensal" role="alert"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="valeRefeicaoMensal">Vale-Refeição / Alimentação (R$/mês)</label>
+            <input type="number" id="valeRefeicaoMensal" name="valeRefeicaoMensal" min="0" step="10" value="600" inputmode="decimal">
+            <span class="field-error" id="err-valeRefeicaoMensal" role="alert"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="planoSaudeMensal">Plano de Saúde Empresa (R$/mês)</label>
+            <input type="number" id="planoSaudeMensal" name="planoSaudeMensal" min="0" step="10" value="400" inputmode="decimal">
+            <span class="field-error" id="err-planoSaudeMensal" role="alert"></span>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <label class="checkbox-label" for="incluirProvisaoRescisao">
+            <input type="checkbox" id="incluirProvisaoRescisao" name="incluirProvisaoRescisao" checked>
+            <span>Incluir Provisão Rescisória (Multa 40% FGTS + Aviso Prévio Lei 12.506/11)</span>
+          </label>
+        </div>
+
+        <fieldset class="checklist-fieldset">
+          <legend>Checklist de Compliance PJ (Risco de Pejotização e Quarentena)</legend>
+          <div class="checklist-grid">
+            <label class="checkbox-label" for="chkSubordinacao">
+              <input type="checkbox" id="chkSubordinacao" name="subordinacao">
+              <span>Subordinação direta (ordens/gestão de rotina)</span>
+            </label>
+            <label class="checkbox-label" for="chkHabitualidade">
+              <input type="checkbox" id="chkHabitualidade" name="habitualidadeHorarioFixo">
+              <span>Habitualidade / horário fixo obrigatório</span>
+            </label>
+            <label class="checkbox-label" for="chkPessoalidade">
+              <input type="checkbox" id="chkPessoalidade" name="pessoalidade">
+              <span>Pessoalidade (sem possibilidade de substituição)</span>
+            </label>
+            <label class="checkbox-label" for="chkExclusividade">
+              <input type="checkbox" id="chkExclusividade" name="exclusividade">
+              <span>Exclusividade exigida na prestação</span>
+            </label>
+            <label class="checkbox-label checkbox-danger" for="chkExFuncionario">
+              <input type="checkbox" id="chkExFuncionario" name="exFuncionarioMenos18Meses">
+              <span>Ex-funcionário CLT desligado há menos de 18 meses</span>
+            </label>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+
+    <!-- Card Resumo de Decisão -->
+    <section id="decisionCard" class="card decision-card" aria-live="polite">
+      <div class="decision-badge" id="decisionBadge">Resumo de Decisão</div>
+      <h2 id="decisionHeadline" class="decision-headline">—</h2>
+      <p id="decisionDetails" class="decision-details">—</p>
+      <div id="decisionSecurityAlert" class="security-banner" hidden></div>
+    </section>
+
+    <!-- 3 Cards Principais lado a lado -->
+    <section class="kpi-grid" aria-label="Comparativo CLT, PJ e Ponto de Equilíbrio">
+      <article class="card kpi-card kpi-clt">
+        <span class="kpi-tag">Modelo CLT</span>
+        <h3>Custo Total CLT</h3>
+        <div class="kpi-primary" id="cltMensal">R$ 0,00</div>
+        <span class="kpi-caption">Custo mensal médio total</span>
+        <dl class="kpi-metrics">
+          <div>
+            <dt>Total no período</dt>
+            <dd id="cltTotal">R$ 0,00</dd>
+          </div>
+          <div>
+            <dt>Custo / hora produtiva*</dt>
+            <dd id="cltHoraProd">R$ 0,00</dd>
+          </div>
+          <div>
+            <dt>Custo / hora nominal</dt>
+            <dd id="cltHoraNom">R$ 0,00</dd>
+          </div>
+        </dl>
+      </article>
+
+      <article class="card kpi-card kpi-pj">
+        <span class="kpi-tag">Modelo PJ</span>
+        <h3>Custo Total PJ</h3>
+        <div class="kpi-primary" id="pjMensal">R$ 0,00</div>
+        <span class="kpi-caption">Valor mensal da Nota Fiscal</span>
+        <dl class="kpi-metrics">
+          <div>
+            <dt>Total no período</dt>
+            <dd id="pjTotal">R$ 0,00</dd>
+          </div>
+          <div>
+            <dt>Custo / hora produtiva*</dt>
+            <dd id="pjHoraProd">R$ 0,00</dd>
+          </div>
+          <div>
+            <dt>Custo / hora nominal</dt>
+            <dd id="pjHoraNom">R$ 0,00</dd>
+          </div>
+        </dl>
+      </article>
+
+      <article class="card kpi-card kpi-breakeven">
+        <span class="kpi-tag">Ponto de Equilíbrio</span>
+        <h3>NF PJ Equivalente</h3>
+        <div class="kpi-primary" id="eqValor">R$ 0,00</div>
+        <span class="kpi-caption">Valor mensal de NF PJ que iguala o custo CLT</span>
+        <dl class="kpi-metrics">
+          <div>
+            <dt>Fator multiplicador CLT</dt>
+            <dd id="eqFator">0,00x</dd>
+          </div>
+          <div>
+            <dt>Distância da NF PJ atual</dt>
+            <dd id="eqDistancia">R$ 0,00 (0,0%)</dd>
+          </div>
+          <div>
+            <dt>Status da NF PJ</dt>
+            <dd id="eqStatus">—</dd>
+          </div>
+        </dl>
+      </article>
+    </section>
+
+    <p class="premise-note">
+      *Premissa de Horas Produtivas Efetivas/Mês: <code>divisorMensal × (10 / 12)</code>, descontando proporcionalmente 1 mês de férias + ~1 mês equivalente em feriados por ano.
+    </p>
+
+    <!-- Painel de Compliance & Riscos -->
+    <section class="card compliance-section" aria-labelledby="complianceTitle">
+      <h2 id="complianceTitle">Painel de Compliance &amp; Riscos</h2>
+      <div id="complianceList" class="compliance-list" aria-live="polite"></div>
+    </section>
+
+    <!-- Gráfico Comparativo -->
+    <section class="card chart-section" aria-labelledby="chartTitle">
+      <h2 id="chartTitle">Custo Acumulado Mês a Mês (CLT vs. PJ)</h2>
+      <div class="chart-container">
+        <canvas id="costChart" aria-label="Gráfico comparativo de custo acumulado CLT versus PJ"></canvas>
+      </div>
+    </section>
+
+    <!-- Memória de Cálculo Auditável -->
+    <section class="card audit-section" aria-labelledby="auditTitle">
+      <details id="auditDetails">
+        <summary class="audit-summary">
+          <span id="auditTitle">Memória de Cálculo Auditável (CLT — Linha a Linha)</span>
+          <span class="audit-hint">Clique para expandir/recolher</span>
+        </summary>
+        <div class="table-responsive">
+          <table class="audit-table">
+            <thead>
+              <tr>
+                <th>Grupo</th>
+                <th>Item</th>
+                <th class="num">Alíquota / Base</th>
+                <th class="num">Valor Mensal (R$)</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody"></tbody>
+            <tfoot>
+              <tr>
+                <th colspan="3">Total Mensal Médio CLT (Auditoria)</th>
+                <th class="num" id="auditTableTotal">R$ 0,00</th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      <p>Simulador 100% client-side para apoio à decisão de RH e Finanças. Não substitui parecer jurídico ou contábil.</p>
+    </div>
+  </footer>
+
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
