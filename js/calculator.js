@@ -10,6 +10,7 @@ import {
   PARAMETROS_LEGAIS,
   REGIMES_TRIBUTARIOS,
 } from "./constants.js";
+import { evaluateCompliance } from "./compliance.js";
 
 /**
  * Converte um valor arbitrário em número finito, aplicando fallback e limites.
@@ -503,8 +504,11 @@ export function calculateDecision({ clt, temporario, pj }, alertasCompliance, me
 /**
  * Executa a simulação completa e retorna o contrato SimulationResult (Seção 4.2).
  */
-export function runSimulation(rawInput, alertasCompliance = []) {
+export function runSimulation(rawInput, alertasOverride = null) {
   const input = sanitizeInput(rawInput);
+  const alertasCompliance = Array.isArray(alertasOverride)
+    ? alertasOverride
+    : evaluateCompliance(input);
 
   const clt = calculateClt(input);
   const temporario = calculateTemporario(input);
